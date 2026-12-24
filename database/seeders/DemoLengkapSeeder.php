@@ -202,7 +202,7 @@ class DemoLengkapSeeder extends Seeder
             \App\Models\TransaksiKeuangan::create(['cabang_id' => $this->gudang->id, 'kas_id' => $kas[$untuk]->id, 'nomor_transaksi' => 'TRX-CONTOH-SALDO-' . strtoupper($untuk),
                 'tanggal_transaksi' => '2026-11-01', 'tipe' => 'pemasukan', 'kategori' => 'saldo_awal', 'keterangan' => "Saldo awal {$kas[$untuk]->nama_kas} (data contoh)",
                 'jumlah' => $jumlah, 'created_by' => $this->owner->id]);
-            Kas::whereKey($kas[$untuk]->id)->update(['saldo_sekarang' => $jumlah]);
+            Kas::whereKey($kas[$untuk]->id)->increment('saldo_sekarang', $jumlah); // ditambah, bukan ditimpa: kas bisa sudah berisi transaksi asli
         }
 
         // Rose Musk EDT sedang diperam; Ocean Breeze & Rose Musk EDP sudah ada sebagian dalam botol
