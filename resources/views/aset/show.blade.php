@@ -218,8 +218,8 @@
                                 <tr>
                                     <td>{{ \Carbon\Carbon::parse($m->tanggal_maintenance)->format('d/m/Y') }}</td>
                                     <td>
-                                        @php $warna = match($m->jenis) { 'overhaul' => 'danger', 'perbaikan' => 'warning', default => 'success' }; @endphp
-                                        <span class="badge bg-{{ $warna }}">{{ ucfirst(str_replace('_', ' ', $m->jenis)) }}</span>
+                                        @php $warna = match($m->jenis?->value) { 'overhaul' => 'danger', 'perbaikan' => 'warning', default => 'success' }; @endphp
+                                        <span class="badge bg-{{ $warna }}">{{ $m->jenis?->label() }}</span>
                                     </td>
                                     <td>{{ $m->deskripsi }}</td>
                                     <td>{{ $m->vendor_maintenance ?? '-' }}</td>
@@ -285,7 +285,7 @@
                     <div class="col-12 col-md-6">
                         <table class="table table-sm">
                             <tr><td class="text-muted">Tanggal Disposal</td><td>{{ \Carbon\Carbon::parse($asset->disposal->tanggal_disposal)->format('d/m/Y') }}</td></tr>
-                            <tr><td class="text-muted">Tipe</td><td>{{ ucfirst($asset->disposal->tipe) }}</td></tr>
+                            <tr><td class="text-muted">Tipe</td><td>{{ $asset->disposal->tipe?->label() }}</td></tr>
                             <tr><td class="text-muted">Pembeli</td><td>{{ $asset->disposal->pembeli ?? '-' }}</td></tr>
                         </table>
                     </div>

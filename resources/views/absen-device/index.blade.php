@@ -125,7 +125,7 @@
 
             {{-- Actions --}}
             <div class="d-flex flex-column gap-2 flex-shrink-0">
-                <form method="POST" action="{{ route('absen-device.toggle', $device) }}">
+                <form method="POST" action="{{ route('absen-device.toggle-aktif', $device) }}">
                     @csrf @method('PATCH')
                     <button type="submit" class="btn btn-sm {{ $device->is_active ? 'btn-outline-warning' : 'btn-outline-success' }} w-100">
                         <i class="bi bi-{{ $device->is_active ? 'pause' : 'play' }}"></i>

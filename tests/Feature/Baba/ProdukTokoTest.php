@@ -94,6 +94,26 @@ class ProdukTokoTest extends TestCase
         ], $this->toko->id);
     }
 
+    /** Ditemukan saat mengisi data demo (24 Des 2026): bahan toko tidak punya harga beli terakhir → dulu stok kembali tanpa batch & modal. */
+    public function test_batal_order_mengembalikan_stok_toko_beserta_modalnya(): void
+    {
+        $this->svc->simpan($this->toko, $this->pilih(['aktif' => '1', 'harga' => 150000], ['aktif' => '1', 'harga' => 2500]), auth()->id());
+        $jual = Item::where('cabang_id', $this->toko->id)->where('kode_item', 'JL-' . $this->botol->kode_item)->firstOrFail();
+        $bahan = Item::where('cabang_id', $this->toko->id)->where('kode_item', $this->botol->kode_item)->firstOrFail();
+        $stok = app(StokService::class);
+        $stok->masuk($bahan->id, $this->toko->id, 3, 'uji transfer', 'uji', null, 30000);
+        $kas = app(\App\Services\KasBawaanService::class)->pastikan($this->toko)['tunai'];
+        foreach ([1, 3] as $qty) { // masih ada batch lain, lalu semua batch habis
+            $order = app(PenjualanService::class)->buatOrder(['tipe_transaksi' => 'takeaway', 'payments' => [['metode' => 'tunai', 'jumlah' => 150000 * $qty]], 'jumlah_bayar' => 150000 * $qty, 'kas_id' => $kas->id,
+                'items' => [['tipe' => 'produk_jadi', 'item_id' => $jual->id, 'nama_item' => $jual->nama_item, 'qty' => $qty, 'harga_satuan' => 150000, 'satuan' => 'pcs']]], $this->toko->id);
+            app(PenjualanService::class)->batalkan($order);
+            $b = \App\Models\StockBatch::where('item_id', $bahan->id)->where('lokasi_id', $this->toko->id)->get();
+            $this->assertEquals(3, $stok->getStok($bahan->id, $this->toko->id));
+            $this->assertEquals(3, (float) $b->sum('qty_sisa'));
+            $this->assertEquals(90000, $b->sum(fn ($x) => $x->qty_sisa * $x->harga_beli_per_unit));
+        }
+    }
+
     public function test_ubah_harga_matikan_dan_validasi(): void
     {
         $this->svc->simpan($this->toko, $this->pilih(['aktif' => '1', 'harga' => 150000], ['aktif' => '1', 'harga' => 2500]), auth()->id());

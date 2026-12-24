@@ -58,7 +58,17 @@ class KategoriCoaBackfillSeeder extends Seeder
             'MRT'        => ['6-1999', 'variabel'],
             'PEIN'       => ['4-1199', null],
             'LISTRIK'    => ['6-1103', 'tetap'],
+            // Transfer Antar Kas & Setoran Kasir = uang berpindah tempat, bukan pendapatan/beban (sama dengan ClosingService::KODE_MUTASI)
+            'MUTASI-IN'    => [null, null],
+            'MUTASI-OUT'   => [null, null],
+            'SETORKSR-IN'  => [null, null],
+            'SETORKSR-OUT' => [null, null],
         ];
+
+        // Dulu keempatnya terlanjur ikut pengisian bawaan di bawah (4-1199 / 6-1999) sehingga Laba Rugi Formal & Buku Besar
+        // menghitung uang pindah kas sebagai pendapatan lain dan beban lain (ditemukan 24 Des 2026).
+        KategoriTransaksi::withTrashed()->whereIn('kode', ['MUTASI-IN', 'SETORKSR-IN'])->where('kode_akun_coa', '4-1199')->update(['kode_akun_coa' => null]);
+        KategoriTransaksi::withTrashed()->whereIn('kode', ['MUTASI-OUT', 'SETORKSR-OUT'])->where('kode_akun_coa', '6-1999')->update(['kode_akun_coa' => null]);
 
         // Pakai kolom penanda sementara (bukan whereNull kode_akun_coa) untuk
         // membedakan "sengaja NULL" (transfer/saldo) vs "belum pernah disentuh
@@ -103,7 +113,7 @@ class KategoriCoaBackfillSeeder extends Seeder
             ->whereNull('kode_akun_coa')
             ->update(['kode_akun_coa' => '4-1199']);
 
-        $this->command->info("  KategoriCoaBackfillSeeder: {$updated} kategori dipetakan eksplisit, "
+        $this->command?->info("  KategoriCoaBackfillSeeder: {$updated} kategori dipetakan eksplisit, "
             . ($sisaPengeluaran + $sisaPemasukan) . " kategori sisa (custom) dipetakan ke default.");
     }
 }

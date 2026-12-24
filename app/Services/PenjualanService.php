@@ -668,6 +668,11 @@ class PenjualanService
                     $hargaBeli = ($orderItem && (float) $orderItem->qty > 0)
                         ? (float) $orderItem->hpp / (float) $orderItem->qty
                         : (float) (Item::find($movement->item_id)?->harga_beli_terakhir ?? 0);
+                    // Bahan toko hasil transfer/kiriman tidak punya harga beli terakhir → dulu stok kembali TANPA batch (nilai persediaan hilang, HPP berikutnya 0)
+                    if ($hargaBeli <= 0) {
+                        $hargaBeli = $this->stokService->hargaPokokRata((int) $movement->item_id, (int) $lokasiId)
+                            ?: (float) \App\Models\StockBatch::where('item_id', $movement->item_id)->where('lokasi_id', $lokasiId)->latest('id')->value('harga_beli_per_unit');
+                    }
 
                     $this->stokService->masuk(
                         $movement->item_id,
