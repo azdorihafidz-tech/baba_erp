@@ -1170,6 +1170,8 @@ class DemoLengkapSeeder extends Seeder
     /** Nomor TRX dibuat aplikasi dari tanggal komputer (hari pengisian) → samakan dengan tanggal transaksinya. */
     private function rapikanNomor(): void
     {
+        // Tambah Kas memakai tanggal hari ini (date()), bukan jam yang dimundurkan → modal awal ikut tanggal kasnya dibuat
+        DB::table('transaksi_keuangans')->where('kategori', 'saldo_awal')->where('referensi_type', 'kas')->whereDate('tanggal_transaksi', date('Y-m-d'))->update(['tanggal_transaksi' => DB::raw('DATE(created_at)')]);
         $awal = 'TRX-' . date('Ymd') . '-';
         $urut = [];
         foreach (DB::table('transaksi_keuangans')->where('nomor_transaksi', 'like', $awal . '%')->whereDate('tanggal_transaksi', '!=', date('Y-m-d'))->orderBy('id')->get(['id', 'tanggal_transaksi']) as $t) {
