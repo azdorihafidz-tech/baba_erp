@@ -40,4 +40,11 @@ class HalamanAsetAbsenTest extends TestCase
         $this->patch($url)->assertSessionHasNoErrors();
         $this->assertFalse((bool) $d->fresh()->is_active);
     }
+
+    /** Alamat lama yang memulihkan SEMUA data terhapus sekaligus (tanpa menyesuaikan saldo kas) sudah dihapus. */
+    public function test_alamat_pemulihan_massal_tidak_ada_lagi(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.cleanup-orphan-cascade'));
+        $this->actingAs($this->buatUser('owner'))->get('/admin/cleanup-orphan-cascade')->assertNotFound();
+    }
 }

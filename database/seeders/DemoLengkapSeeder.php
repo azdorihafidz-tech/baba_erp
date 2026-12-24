@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * DATA DEMO LENGKAP (24 Des 2026, permintaan user) — untuk peragaan & uji, TIDAK terdaftar di GoLiveSeeder / DatabaseSeeder.
- * Jalankan sendiri sesudah ContohParfumSeeder: php artisan db:seed --class=DemoLengkapSeeder
+ * Jalankan sendiri (database kosong sesudah GoLiveSeeder pun bisa — lihat dasar()): php artisan db:seed --class=DemoLengkapSeeder
  *
  * Satu cerita usaha 13 Nov – 24 Des 2026 yang saling terhubung: pemasok → pembelian → stok gudang → racik & isi botol →
  * transfer ke Toko BABA / kiriman berbayar ke toko mitra → kasir → setoran → opname → gaji → aset → tutup buku,
@@ -82,8 +82,6 @@ class DemoLengkapSeeder extends Seeder
             return;
         }
         $this->gudang = Cabang::where('tipe', 'gudang_pusat')->orderBy('id')->firstOrFail();
-        $this->medan = Cabang::where('jenis_toko', 'baba')->orderBy('id')->firstOrFail();
-        $this->binjai = Cabang::where('jenis_toko', 'kemitraan')->orderBy('id')->firstOrFail();
         $this->owner = User::where('role', 'owner')->orderBy('id')->firstOrFail();
 
         $this->siapkanAplikasi();
@@ -110,23 +108,27 @@ class DemoLengkapSeeder extends Seeder
         });
         mt_srand(2412);
 
-        $this->rencanaMaster();
-        $this->rencanaPembelian();
-        $this->rencanaProduksi();
-        $this->rencanaDistribusi();
-        $this->rencanaKasir();
-        $this->rencanaKeuangan();
-        $this->rencanaSdm();
-        $this->rencanaAset();
-        $this->rencanaOpname();
-        $this->rencanaOnline();
-        $this->rencanaLoyalty();
-        $this->rencanaTutupBuku();
-
-        usort($this->acara, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
         // satu transaksi: gagal di tengah = tidak ada data setengah jadi (dan jauh lebih cepat)
         try {
             DB::transaction(function () {
+                $this->dasar();
+                $this->medan = Cabang::where('jenis_toko', 'baba')->orderBy('id')->firstOrFail();
+                $this->binjai = Cabang::where('jenis_toko', 'kemitraan')->orderBy('id')->firstOrFail();
+
+                $this->rencanaMaster();
+                $this->rencanaPembelian();
+                $this->rencanaProduksi();
+                $this->rencanaDistribusi();
+                $this->rencanaKasir();
+                $this->rencanaKeuangan();
+                $this->rencanaSdm();
+                $this->rencanaAset();
+                $this->rencanaOpname();
+                $this->rencanaOnline();
+                $this->rencanaLoyalty();
+                $this->rencanaTutupBuku();
+                usort($this->acara, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+
                 foreach ($this->acara as [$waktu, , $jalankan]) {
                     [$tgl, $jam] = explode(' ', $waktu);
                     $this->pada($tgl, $jam);
@@ -177,6 +179,60 @@ class DemoLengkapSeeder extends Seeder
     private function kategori(string $kode): int
     {
         return (int) KategoriTransaksi::where('kode', $kode)->value('id');
+    }
+
+    // ───────────────────────────── 0. dasar (database yang masih kosong, mis. hosting) ─────────────────────────────
+
+    /**
+     * Isi dasar sebelum cerita dimulai: parfum contoh, dua toko, dua karyawan, saldo kas gudang. Dilewati bila toko contoh sudah ada.
+     * Status toko online TIDAK diubah (ContohParfumSeeder membukanya — di hosting itu berarti dibuka untuk member sungguhan).
+     */
+    private function dasar(): void
+    {
+        if (Cabang::where('jenis_toko', 'baba')->exists() && Cabang::where('jenis_toko', 'kemitraan')->exists()) {
+            return;
+        }
+        $statusToko = \App\Models\TokoOnlinePengaturan::ambil()->fresh()->status_toko ?? 'tutup';
+        $this->pada('2026-11-11', '08:00');
+        $this->call(ContohParfumSeeder::class);
+        \App\Models\TokoOnlinePengaturan::ambil()->update(['status_toko' => $statusToko]);
+
+        $kas = app(\App\Services\KasBawaanService::class)->pastikan($this->gudang);
+        foreach (['transfer' => 10000000, 'tunai' => 2000000] as $untuk => $jumlah) {
+            \App\Models\TransaksiKeuangan::create(['cabang_id' => $this->gudang->id, 'kas_id' => $kas[$untuk]->id, 'nomor_transaksi' => 'TRX-CONTOH-SALDO-' . strtoupper($untuk),
+                'tanggal_transaksi' => '2026-11-01', 'tipe' => 'pemasukan', 'kategori' => 'saldo_awal', 'keterangan' => "Saldo awal {$kas[$untuk]->nama_kas} (data contoh)",
+                'jumlah' => $jumlah, 'created_by' => $this->owner->id]);
+            Kas::whereKey($kas[$untuk]->id)->update(['saldo_sekarang' => $jumlah]);
+        }
+
+        // Rose Musk EDT sedang diperam; Ocean Breeze & Rose Musk EDP sudah ada sebagian dalam botol
+        $id = fn (string $n) => $this->barang($n)->id;
+        $this->f('produksi/parfum-baru', [
+            'cabang_id' => $this->gudang->id, 'bibit_id' => $id('Bibit Rose Musk'), 'nama_aroma' => 'Rose Musk', 'konsentrasi_id' => ParfumKonsentrasi::where('nama', 'EDT')->value('id'),
+            'fixative_id' => $id('Fixative'), 'alkohol_id' => $id('Alkohol 96%'),
+            'ukuran' => [['ml' => 30, 'botol_id' => $id('Botol 30 ml')], ['ml' => 50, 'botol_id' => $id('Botol 50 ml')]],
+            'kemasan_ids' => [$id('Sprayer'), $id('Label Parfum'), $id('Box Parfum')],
+        ]);
+        $this->produksi('Cairan Rose Musk EDT', 1000);
+        $layanan = app(\App\Services\ProduksiService::class);
+        foreach (['Ocean Breeze' => 27, 'Rose Musk' => 28] as $aroma => $botol) {
+            $b = $layanan->produksi(['cabang_id' => $this->gudang->id, 'resep_produksi_id' => ResepProduksi::where('item_id', $id("Cairan {$aroma} EDP"))->value('id'),
+                'tanggal' => '2026-10-25', 'qty_rencana' => $botol * 50 + 20, 'catatan' => self::CATATAN], $this->owner->id);
+            $layanan->selesaiPeram($b, $botol * 50, null, $this->owner->id);
+            $this->produksi("{$aroma} EDP 50 ml", $botol, $botol);
+        }
+
+        $this->pada('2026-11-12', '09:00');
+        foreach ([['Toko BABA Medan (Contoh)', 'TBCMDN', 'baba'], ['Toko Mitra Binjai (Contoh)', 'TMCBNJ', 'kemitraan']] as [$nama, $kode, $jenis]) {
+            $this->f('cabang', ['nama_cabang' => $nama, 'kode_cabang' => $kode, 'alamat' => 'Alamat contoh', 'tipe' => 'cabang', 'jenis_toko' => $jenis, 'radius_absen_meter' => 100, 'jam_masuk' => '08:00']);
+        }
+        $medan = Cabang::where('kode_cabang', 'TBCMDN')->firstOrFail();
+        $this->f('shift', ['cabang_id' => $this->gudang->id, 'nama_shift' => 'Pagi (Contoh)', 'jam_masuk' => '08:00', 'jam_keluar' => '16:00', 'toleransi_telat_menit' => 10]);
+        foreach ([['Rina Contoh', 'P', 'Admin Gudang', $this->gudang, 2500000, 300000], ['Budi Contoh', 'L', 'Kasir Toko', $medan, 2200000, 250000]] as [$nama, $jk, $jabatan, $c, $gaji, $makan]) {
+            $this->f('karyawan', ['cabang_id' => $c->id, 'shift_id' => DB::table('shifts')->where('cabang_id', $c->id)->where('nama_shift', $c->id === $this->gudang->id ? 'Pagi (Contoh)' : 'Shift 1 (Pagi)')->value('id'),
+                'nama_lengkap' => $nama, 'jenis_kelamin' => $jk, 'jabatan' => $jabatan, 'tipe_karyawan' => 'tetap', 'tanggal_masuk' => '2026-01-05', 'gaji_pokok' => $gaji,
+                'tunjangan_makan' => $makan, 'status' => 'aktif', 'catatan' => self::CATATAN], $c);
+        }
     }
 
     // ───────────────────────────── 1. master ─────────────────────────────

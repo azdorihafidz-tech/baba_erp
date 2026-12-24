@@ -22,7 +22,6 @@ class SmokeTestSemuaMenuTest extends TestCase
 
     /** Route yang SENGAJA di-skip: side-effect (cleanup/logout), bukan halaman HTML, atau butuh state khusus yang di luar scope smoke test. */
     private const SKIP = [
-        'admin/cleanup-orphan-cascade', // side-effect mutation, bukan passive read
         'logout', // POST-only secara semantik, GET logout = state-changing
         'broadcasting/auth', // bukan halaman, endpoint auth Pusher
     ];

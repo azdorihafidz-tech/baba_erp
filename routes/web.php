@@ -1089,23 +1089,6 @@ Route::middleware(['auth', 'verified', 'cabang'])->group(function () {
         Route::patch('/{tooltip}/toggle-aktif', [AdminTooltipController::class, 'toggleAktif'])->name('toggle-aktif');
     });
 
-    // ===== CLEANUP ORPHAN (sekali pakai untuk Owner) =====
-    Route::get('/admin/cleanup-orphan-cascade', function () {
-        abort_unless(auth()->user()->can('restore_data_terhapus'), 403, 'Anda tidak memiliki akses untuk menjalankan cleanup ini.');
-
-        $fixed = app(\App\Services\CascadeDeleteService::class)->cleanupOrphanSoftDeleted();
-
-        if (empty($fixed)) {
-            return response()->json(['message' => 'Tidak ada data orphan ditemukan. Semua sudah bersih.', 'fixed' => []]);
-        }
-
-        $total = array_sum($fixed);
-        return response()->json([
-            'message' => "Cleanup selesai. Total {$total} record orphan dipulihkan.",
-            'fixed'   => $fixed,
-        ]);
-    })->name('admin.cleanup-orphan-cascade');
-
     // ===== RECURRING TRANSACTION =====
     Route::prefix('recurring')->name('recurring.')->group(function () {
         Route::get('/', [RecurringTransaksiController::class, 'index'])->name('index');
