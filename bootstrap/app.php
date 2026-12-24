@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // 4.44 — nama & ikon PWA dari Pengaturan Umum
         $middleware->web(append: [
+            \App\Http\Middleware\AkunAktif::class, // akun dinonaktifkan → keluar
             \App\Http\Middleware\TerapkanBranding::class,
             \App\Http\Middleware\CatatAktivitasTeknisi::class, // Aktivitas Tim IT
             \App\Http\Middleware\CekPaket::class,              // modul di luar paket → "tidak termasuk paket"

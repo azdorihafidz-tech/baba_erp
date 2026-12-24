@@ -86,7 +86,7 @@ Membuat dan mengelola akun yang bisa login.
 | Tombol | Akibat |
 |---|---|
 | Ganti role | Menu & tombol yang terlihat langsung berubah sesuai centangan role baru |
-| Nonaktifkan | Tidak bisa login, data tetap |
+| Nonaktifkan | Tidak bisa login lagi; kalau sedang masuk, langsung keluar. Datanya tetap |
 | Reset password | Password baru minimal 8 karakter |
 
 ## Menu yang mirip & bedanya

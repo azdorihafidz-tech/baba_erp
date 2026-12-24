@@ -50,6 +50,12 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        if (Auth::user()->is_active === false) { // kata sandi benar tetapi akunnya dinonaktifkan
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages(['email' => \App\Http\Middleware\AkunAktif::PESAN]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
